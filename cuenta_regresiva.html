@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Setayolotl — Panel de Brotes</title>
+<style>
+  /* ============================================================
+     ZONA EDITABLE RÁPIDA (colores)
+     ============================================================ */
+  :root{
+    --verde:#0E4D3A;
+    --verde2:#0B8F78;
+    --cian:#12C7A6;
+    --cian2:#2BF5D4;
+    --ink:#04140F;
+    --tinta:#DFFFF6;
+    --gris:#8FB9AE;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 75% 10%, rgba(18,199,166,.16), transparent 60%),
+      radial-gradient(900px 500px at 10% 90%, rgba(11,143,120,.18), transparent 60%),
+      linear-gradient(135deg, #05201a 0%, #062a20 45%, #04140F 100%);
+    color:var(--tinta);
+    min-height:100vh;
+    padding:28px 18px 50px;
+    position:relative;
+    overflow-x:hidden;
+  }
+  #net{position:fixed;inset:0;z-index:0;opacity:.45;pointer-events:none}
+
+  .wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto}
+
+  /* encabezado general */
+  header{text-align:center;margin-bottom:30px}
+  .eyebrow{color:var(--cian2);font-size:12px;font-weight:700;letter-spacing:6px;text-transform:uppercase}
+  header h1{
+    font-size:clamp(28px,6vw,46px);font-weight:800;letter-spacing:2px;color:#fff;margin-top:8px;
+    text-shadow:0 0 24px rgba(43,245,212,.3);
+  }
+  header p{color:var(--gris);margin-top:8px;font-size:15px}
+  .master{
+    margin:18px auto 0;max-width:520px;display:flex;gap:11px;flex-wrap:wrap;justify-content:center;
+  }
+  .master button{flex:1;min-width:200px}
+
+  /* rejilla de lotes */
+  .grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;
+  }
+
+  .card{
+    position:relative;
+    background:rgba(6,30,24,.62);
+    backdrop-filter:blur(6px);
+    border:1px solid rgba(18,199,166,.32);
+    border-radius:18px;
+    padding:24px 22px 20px;
+    box-shadow:0 20px 50px rgba(0,0,0,.4);
+    display:flex;flex-direction:column;
+  }
+  .card::before,.card::after{content:"";position:absolute;width:20px;height:20px;border:2px solid var(--cian2)}
+  .card::before{top:12px;left:12px;border-right:none;border-bottom:none}
+  .card::after{bottom:12px;right:12px;border-left:none;border-top:none}
+  .card.pending{opacity:.9;border-style:dashed}
+
+  .tag{
+    align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+    padding:4px 11px;border-radius:20px;margin-bottom:12px;
+    background:rgba(18,199,166,.14);color:var(--cian2);border:1px solid rgba(18,199,166,.3);
+  }
+  .card.pending .tag{background:rgba(143,185,174,.12);color:var(--gris);border-color:rgba(143,185,174,.3)}
+  .card h2{font-size:21px;font-weight:800;color:#fff;letter-spacing:.5px}
+  .card .when{color:var(--gris);font-size:13px;margin-top:4px}
+
+  .timer{display:flex;gap:7px;justify-content:space-between;margin:18px 0 4px}
+  .unit{
+    flex:1;background:rgba(4,20,15,.6);border:1px solid rgba(18,199,166,.24);
+    border-radius:11px;padding:12px 4px 9px;text-align:center;
+  }
+  .num{font-size:clamp(22px,6vw,30px);font-weight:800;color:#fff;font-variant-numeric:tabular-nums;line-height:1}
+  .lbl{display:block;margin-top:6px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--cian);font-weight:600}
+  .timer.compact .num{font-size:clamp(16px,4vw,21px)}
+  .timer.compact .unit{padding:9px 4px 7px}
+
+  .nota-brote{
+    text-align:center;font-size:13px;font-weight:800;letter-spacing:1px;text-transform:uppercase;
+    color:var(--cian2);margin-top:2px;text-shadow:0 0 14px rgba(43,245,212,.45);
+  }
+
+  .done{display:none;text-align:center;font-size:20px;font-weight:800;color:var(--cian2);padding:20px 0;text-shadow:0 0 18px rgba(43,245,212,.5)}
+
+  /* barra de recordatorios */
+  .track{margin:16px 2px 4px}
+  .track h3{font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--cian);font-weight:700;margin-bottom:12px;text-align:center}
+  .steps{display:flex;justify-content:space-between;position:relative}
+  .steps::before{content:"";position:absolute;top:10px;left:8%;right:8%;height:2px;background:rgba(18,199,166,.22)}
+  .step{position:relative;z-index:1;text-align:center;flex:1}
+  .stepdot{
+    width:22px;height:22px;border-radius:50%;margin:0 auto 6px;
+    background:#062a20;border:2px solid rgba(18,199,166,.4);
+    display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--gris);
+  }
+  .step.on .stepdot{background:var(--cian);border-color:var(--cian2);color:#04140F;font-weight:800;box-shadow:0 0 12px rgba(43,245,212,.55)}
+  .step small{font-size:10px;color:var(--gris)}
+  .step.on small{color:var(--tinta)}
+
+  /* botones lote */
+  .actions{display:flex;flex-direction:column;gap:9px;margin-top:18px}
+  button{
+    font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;border:none;border-radius:11px;
+    padding:12px 14px;display:flex;align-items:center;justify-content:center;gap:8px;
+    transition:transform .12s, box-shadow .12s, opacity .12s;
+  }
+  button:active{transform:translateY(1px)}
+  button:focus-visible{outline:2px solid var(--cian2);outline-offset:2px}
+  .btn-primary{background:linear-gradient(135deg,var(--verde2),var(--cian));color:#04140F;box-shadow:0 8px 22px rgba(18,199,166,.28)}
+  .btn-primary.armed{background:linear-gradient(135deg,#0a6b58,#0e8f78);color:var(--tinta)}
+  .btn-wa{background:#25D366;color:#04231a}
+  .btn-ghost{background:transparent;color:var(--tinta);border:1px solid rgba(18,199,166,.4)}
+
+  /* estado próximamente */
+  .soon{text-align:center;padding:26px 10px}
+  .soon .big{font-size:20px;font-weight:800;letter-spacing:3px;color:var(--cian2);text-transform:uppercase}
+  .soon .cd{margin-top:14px;color:var(--gris);font-size:14px}
+  .soon .cd b{color:var(--tinta);font-variant-numeric:tabular-nums}
+
+  .note{font-size:12px;color:var(--gris);text-align:center;margin-top:26px;line-height:1.55;max-width:640px;margin-left:auto;margin-right:auto}
+  .foot{text-align:center;margin-top:22px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:rgba(143,185,174,.6)}
+
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="net"></canvas>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">// Setayolotl · Seguimiento de cultivo</div>
+    <h1>PANEL DE BROTES</h1>
+    <p>Cada lote lleva su propio ritmo hacia el corte. Recordatorios cada 2 días.</p>
+    <div class="master">
+      <button class="btn-primary" id="btnNotifAll">🔔 Activar notificaciones</button>
+    </div>
+  </header>
+
+  <div class="grid" id="grid"></div>
+
+  <p class="note" id="note">
+    Las notificaciones automáticas solo aparecen en el dispositivo que tenga esta página abierta y con permiso.
+    Para que a cada socio le llegue en su teléfono, compartan el mensaje de WhatsApp o el archivo de calendario (.ics) de cada lote.
+  </p>
+  <div class="foot">Corte · Riego · Cosecha</div>
+</div>
+
+<script>
+/* ============================================================
+   CONFIGURACIÓN DE LOTES — edita aquí
+   - inicio: fecha en que llegó (o llegará) el lote
+     new Date(AÑO, MES-1, DÍA)  ← el mes va de 0 a 11 (0=enero, 7=agosto, 8=septiembre)
+   - dias: días desde la llegada hasta el corte
+   - cada: cada cuántos días recordar
+   ============================================================ */
+const LOTES = [
+  { id:"L1", nombre:"Lote 1 · Segundo Corte", inicio: new Date(2026,7,19),  dias:8, cada:2, ocultarLlegada:true, subtitulo:"PRIMER BROTE 🍄 17/08/26 🍄 CORTE LÍMITE 27/08/26" }, // 19 ago · corte límite 27 ago
+  { id:"L2", nombre:"Lote 2 · Primer Corte",   inicio: new Date(2026,7,22), dias:11, cada:2, subtitulo:"PRIMER BROTE 🍄 22/08/26", notaCentral:"¡Hoy nace primer brote!" }, // llegó 14 ago · primer brote hoy 22 ago, cuenta de 11 días arranca hoy
+  { id:"L3", nombre:"Lote 3",                inicio: new Date(2026,7,26),   dias:8, cada:2 }, // 26 ago
+  { id:"L4", nombre:"Lote 4",                inicio: new Date(2026,8,15),   dias:8, cada:2 }, // 15 sep
+];
+
+/* ============================================================
+   UTILIDADES
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,'0');
+const DIA_MS = 24*3600e3;
+const fechaLarga = d => d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
+const fechaCorta = d => d.toLocaleDateString('es-MX',{day:'numeric',month:'short'});
+
+function objetivo(lote){ return new Date(lote.inicio.getTime() + lote.dias*DIA_MS); }
+function diasParaCorte(lote){ return Math.max(0, Math.ceil((objetivo(lote)-new Date())/DIA_MS)); }
+function haLlegado(lote){ return new Date() >= lote.inicio; }
+
+function mensajeSocios(lote){
+  const obj = objetivo(lote);
+  return `🍄 SETAYOLOTL — ${lote.nombre}\n`
+       + `Faltan ${diasParaCorte(lote)} día(s) para el corte.\n`
+       + `Corte estimado: ${fechaLarga(obj)}.`;
+}
+
+/* Hitos de recordatorio por lote (día 0,2,4,6...) */
+function hitosDe(lote){
+  const arr=[];
+  for(let d=0; d<lote.dias; d+=lote.cada){
+    arr.push({ dia:d, fecha:new Date(lote.inicio.getTime()+d*DIA_MS), avisado:false });
+  }
+  return arr;
+}
+
+/* ============================================================
+   CONSTRUIR TARJETAS
+   ============================================================ */
+const grid = $('grid');
+LOTES.forEach(lote=>{
+  lote.hitos = hitosDe(lote);
+  const card = document.createElement('div');
+  card.className = 'card' + (haLlegado(lote)? '' : ' pending');
+  card.id = 'card-'+lote.id;
+
+  if(haLlegado(lote)){
+    card.innerHTML = `
+      <span class="tag">● En curso</span>
+      <h2>${lote.nombre}</h2>
+      <div class="when">${lote.subtitulo ? lote.subtitulo : (lote.ocultarLlegada ? 'Corte límite '+fechaCorta(objetivo(lote))+' · cortar antes' : 'Llegó el '+fechaCorta(lote.inicio)+' · corte '+fechaCorta(objetivo(lote)))}</div>
+      ${lote.notaCentral ? `<div class="nota-brote">${lote.notaCentral}</div>` : ''}
+      <div class="timer${lote.notaCentral ? ' compact' : ''}" id="timer-${lote.id}">
+        <div class="unit"><span class="num" id="d-${lote.id}">0</span><span class="lbl">Días</span></div>
+        <div class="unit"><span class="num" id="h-${lote.id}">0</span><span class="lbl">Hrs</span></div>
+        <div class="unit"><span class="num" id="m-${lote.id}">0</span><span class="lbl">Min</span></div>
+        <div class="unit"><span class="num" id="s-${lote.id}">0</span><span class="lbl">Seg</span></div>
+      </div>
+      <div class="done" id="done-${lote.id}">✔ ¡Listo para el corte!<br><span style="font-size:14px;color:#ffb020;">❄️ Refrigeración urgente · buscar cliente</span></div>
+      <div class="track">
+        <h3>Recordatorios · cada ${lote.cada} días</h3>
+        <div class="steps" id="steps-${lote.id}"></div>
+      </div>
+      <div class="actions">
+        <button class="btn-wa" data-wa="${lote.id}">💬 Recordatorio por WhatsApp</button>
+        <button class="btn-ghost" data-ics="${lote.id}">📅 Calendario (.ics)</button>
+      </div>`;
+  }else{
+    card.innerHTML = `
+      <span class="tag">Próximamente</span>
+      <h2>${lote.nombre}</h2>
+      <div class="when">Llega el ${fechaLarga(lote.inicio)}</div>
+      <div class="soon">
+        <div class="big">Próximamente</div>
+        <div class="cd">Llega en <b id="soon-${lote.id}">—</b></div>
+      </div>`;
+  }
+  grid.appendChild(card);
+
+  if(haLlegado(lote)){
+    const s = $('steps-'+lote.id);
+    lote.hitos.forEach(h=>{
+      const div=document.createElement('div');
+      div.className='step';
+      div.innerHTML=`<div class="stepdot">${h.dia===0?'▶':h.dia}</div><small>Día ${h.dia}</small>`;
+      s.appendChild(div);
+    });
+  }
+});
+
+/* ============================================================
+   ACTUALIZACIÓN CADA SEGUNDO
+   ============================================================ */
+function tick(){
+  const ahora = new Date();
+  LOTES.forEach(lote=>{
+    if(haLlegado(lote)){
+      let diff = Math.max(0, objetivo(lote)-ahora);
+      if(diff<=0){
+        const t=$('timer-'+lote.id); if(t) t.style.display='none';
+        const dn=$('done-'+lote.id); if(dn) dn.style.display='block';
+      }else{
+        const d=Math.floor(diff/DIA_MS); diff-=d*DIA_MS;
+        const h=Math.floor(diff/3600e3); diff-=h*3600e3;
+        const m=Math.floor(diff/60e3); diff-=m*60e3;
+        const s=Math.floor(diff/1e3);
+        const de=$('d-'+lote.id); if(de){ de.textContent=d; $('h-'+lote.id).textContent=pad(h); $('m-'+lote.id).textContent=pad(m); $('s-'+lote.id).textContent=pad(s); }
+      }
+      const transcurrido=(ahora-lote.inicio)/DIA_MS;
+      const steps=$('steps-'+lote.id);
+      if(steps){ [...steps.children].forEach((el,i)=>{ if(transcurrido>=lote.hitos[i].dia-0.001) el.classList.add('on'); }); }
+    }else{
+      let diff=lote.inicio-ahora;
+      const el=$('soon-'+lote.id);
+      if(el){
+        if(diff<=0){ location.reload(); }
+        else{
+          const d=Math.floor(diff/DIA_MS); diff-=d*DIA_MS;
+          const h=Math.floor(diff/3600e3);
+          el.textContent = d+' d '+pad(h)+' h';
+        }
+      }
+    }
+  });
+}
+setInterval(tick,1000); tick();
+
+/* ============================================================
+   NOTIFICACIONES LOCALES
+   ============================================================ */
+let notifOK=false;
+$('btnNotifAll').addEventListener('click', async ()=>{
+  if(!('Notification' in window)){
+    alert('Este navegador no soporta notificaciones. Usen WhatsApp o el calendario .ics.');
+    return;
+  }
+  const permiso = await Notification.requestPermission();
+  if(permiso==='granted'){
+    notifOK=true;
+    const b=$('btnNotifAll');
+    b.textContent='✅ Notificaciones activadas';
+    b.classList.add('armed');
+    new Notification('SETAYOLOTL',{ body:'Recordatorios activados para todos los lotes en curso.' });
+  }else{
+    alert('No se dio permiso. Pueden usar WhatsApp o el calendario .ics.');
+  }
+});
+
+setInterval(()=>{
+  if(!notifOK) return;
+  const ahora=new Date();
+  LOTES.forEach(lote=>{
+    if(!haLlegado(lote)) return;
+    lote.hitos.forEach(h=>{
+      if(!h.avisado && ahora>=h.fecha){
+        h.avisado=true;
+        new Notification('SETAYOLOTL — '+lote.nombre,{
+          body:'Faltan '+diasParaCorte(lote)+' día(s) para el corte. Revisen las bolsas.'
+        });
+      }
+    });
+  });
+},30000);
+
+/* ============================================================
+   BOTONES WHATSAPP / ICS
+   ============================================================ */
+document.addEventListener('click', e=>{
+  const wa = e.target.closest('[data-wa]');
+  const ics = e.target.closest('[data-ics]');
+  if(wa){
+    const lote = LOTES.find(l=>l.id===wa.dataset.wa);
+    window.open('https://wa.me/?text='+encodeURIComponent(mensajeSocios(lote)),'_blank');
+  }
+  if(ics){
+    const lote = LOTES.find(l=>l.id===ics.dataset.ics);
+    descargarICS(lote);
+  }
+});
+
+function descargarICS(lote){
+  const fmt = dt => dt.getUTCFullYear()+pad(dt.getUTCMonth()+1)+pad(dt.getUTCDate())
+    +'T'+pad(dt.getUTCHours())+pad(dt.getUTCMinutes())+'00Z';
+  let ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Setayolotl//Brote//ES\r\n';
+  lote.hitos.forEach((h,i)=>{
+    const ini=new Date(h.fecha); ini.setHours(9,0,0,0);
+    const fin=new Date(ini.getTime()+30*60e3);
+    ics+='BEGIN:VEVENT\r\n'
+       +'UID:'+lote.id+'-'+i+'-'+lote.inicio.getTime()+'@setayolotl\r\n'
+       +'DTSTAMP:'+fmt(new Date())+'\r\n'
+       +'DTSTART:'+fmt(ini)+'\r\nDTEND:'+fmt(fin)+'\r\n'
+       +'SUMMARY:'+lote.nombre+' — seguimiento del brote\r\n'
+       +'DESCRIPTION:Revisar bolsas. Faltan '+(lote.dias-h.dia)+' días para el corte.\r\n'
+       +'BEGIN:VALARM\r\nTRIGGER:-PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:Seguimiento del brote\r\nEND:VALARM\r\n'
+       +'END:VEVENT\r\n';
+  });
+  ics+='END:VCALENDAR';
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
+  a.download='recordatorios_'+lote.id+'.ics';
+  a.click();
+}
+
+/* ============================================================
+   FONDO: red de micelio animada
+   ============================================================ */
+const cv=$('net'), cx=cv.getContext('2d');
+let W,H,nodos;
+function initNet(){
+  W=cv.width=innerWidth; H=cv.height=innerHeight;
+  const n=Math.min(80,Math.floor(W*H/20000));
+  nodos=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25}));
+}
+function drawNet(){
+  cx.clearRect(0,0,W,H);
+  for(let i=0;i<nodos.length;i++){
+    const a=nodos[i]; a.x+=a.vx; a.y+=a.vy;
+    if(a.x<0||a.x>W)a.vx*=-1; if(a.y<0||a.y>H)a.vy*=-1;
+    for(let j=i+1;j<nodos.length;j++){
+      const b=nodos[j],dx=a.x-b.x,dy=a.y-b.y,dist=Math.hypot(dx,dy);
+      if(dist<150){cx.strokeStyle='rgba(18,199,166,'+(1-dist/150)*.26+')';cx.lineWidth=1;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke();}
+    }
+    cx.fillStyle='rgba(43,245,212,.5)';cx.beginPath();cx.arc(a.x,a.y,1.7,0,Math.PI*2);cx.fill();
+  }
+  requestAnimationFrame(drawNet);
+}
+addEventListener('resize',initNet);
+initNet();drawNet();
+</script>
+</body>
+</html>
